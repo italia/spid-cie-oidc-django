@@ -1,0 +1,12 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" class="default" value="{% trans 'Issue certificate' %}">
+  <a href="{% url 'admin:entity_issuedx509certificate_changelist' %}">{% trans 'Cancel' %}</a>
+</form>
+{% endblock %}

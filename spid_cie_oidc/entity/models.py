@@ -570,3 +570,107 @@ def get_first_self_trust_anchor(
     if sub:
         lk["sub"] = sub
     return FederationEntityConfiguration.objects.filter(**lk).first()
+
+
+class X509CertificateAuthority(TimeStampedModel):
+    """
+    X.509 Certificate Authority (IACA or intermediate) persisted for the Trust Anchor demo.
+    Database is the source of truth; PEM export to a folder is derived.
+    """
+
+    name = models.CharField(
+        max_length=255,
+        unique=True,
+        help_text=_("Stable key / DNS name used as certificate_authorities map key"),
+    )
+    certificate_pem = models.TextField(help_text=_("CA certificate PEM (public)"))
+    private_key_pem = models.TextField(help_text=_("CA private key PEM"))
+    crl_url = models.URLField(
+        max_length=512,
+        blank=True,
+        default="",
+        help_text=_("CRL Distribution Point URL embedded in issued certificates"),
+    )
+    is_active = models.BooleanField(default=True)
+    is_root = models.BooleanField(
+        default=True,
+        help_text=_("True for IACA/root; False for an intermediate CA"),
+    )
+    notes = models.TextField(blank=True, default="")
+
+    class Meta:
+        verbose_name = "X.509 Certificate Authority"
+        verbose_name_plural = "X.509 Certificate Authorities"
+
+    def __str__(self):
+        return f"{self.name} ({'root' if self.is_root else 'intermediate'})"
+
+    @property
+    def cryptography_certificate(self):
+        from spid_cie_oidc.entity.x509 import load_pem_certificate
+
+        return load_pem_certificate(self.certificate_pem)
+
+    @property
+    def cryptography_private_key(self):
+        from spid_cie_oidc.entity.x509 import load_pem_private_key
+
+        return load_pem_private_key(self.private_key_pem)
+
+
+class IssuedX509Certificate(TimeStampedModel):
+    """Issued (or revoked) X.509 certificate copy stored in the Trust Anchor database."""
+
+    STATUS_VALID = "valid"
+    STATUS_REVOKED = "revoked"
+    STATUS_CHOICES = (
+        (STATUS_VALID, "valid"),
+        (STATUS_REVOKED, "revoked"),
+    )
+
+    ca = models.ForeignKey(
+        X509CertificateAuthority,
+        on_delete=models.CASCADE,
+        related_name="issued_certificates",
+    )
+    serial_number = models.CharField(max_length=64, db_index=True)
+    subject = models.CharField(max_length=512)
+    san = models.TextField(blank=True, default="", help_text=_("Subject Alternative Names"))
+    certificate_pem = models.TextField(help_text=_("Issued certificate PEM"))
+    csr_pem = models.TextField(blank=True, default="", help_text=_("Original CSR PEM"))
+    not_valid_before = models.DateTimeField()
+    not_valid_after = models.DateTimeField()
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_VALID)
+    revocation_motivation = models.CharField(
+        blank=True,
+        default="",
+        max_length=33,
+        choices=FederationHistoricalKey.REVOCATION_REASONS_MAP,
+    )
+    revoked_at = models.DateTimeField(blank=True, null=True)
+    is_ca = models.BooleanField(
+        default=False,
+        help_text=_("True if this certificate is itself a CA (intermediate)"),
+    )
+    path_length = models.PositiveIntegerField(blank=True, null=True)
+    descendant_sub = models.URLField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text=_("Optional Federation descendant subject URL linked to this certificate"),
+    )
+    notes = models.TextField(blank=True, default="")
+
+    class Meta:
+        verbose_name = "Issued X.509 Certificate"
+        verbose_name_plural = "Issued X.509 Certificates"
+        unique_together = (("ca", "serial_number"),)
+
+    def __str__(self):
+        return f"{self.subject} [{self.serial_number}] ({self.status})"
+
+    @property
+    def cryptography_certificate(self):
+        from spid_cie_oidc.entity.x509 import load_pem_certificate
+
+        return load_pem_certificate(self.certificate_pem)

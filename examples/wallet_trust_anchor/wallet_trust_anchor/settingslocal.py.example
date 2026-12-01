@@ -132,12 +132,14 @@ DATA_UPLOAD_MAX_NUMBER_FIELDS = 65000
 ADMINS = [('name surname', 'user1@DOMAIN'),
           ('name surnale', 'user2@DOMAIN'),]
 
-# X.509 parade
+# X.509 parade (IACA / CRL / admin CSR — see docs/X509_CERTIFICATE_AUTHORITY.md)
 X509_COUNTRY_NAME = "IT"
 X509_STATE_OR_PROVINCE_NAME = "Lazio"
 X509_LOCALITY_NAME = "Rome"
 X509_ORGANIZATION_NAME = "Example Wallet Trust Anchor"
 X509_COMMON_NAME = urlparse(OIDCFED_DEFAULT_TRUST_ANCHOR).hostname
+X509_CRL_URL = f"{OIDCFED_DEFAULT_TRUST_ANCHOR.rstrip('/')}/x509/crl.pem"
+X509_EXPORT_DIR = "/certs/x509"
 
 PRIVATE_KEY_TYPE = "EC"
 

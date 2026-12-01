@@ -5,6 +5,8 @@ We can achieve this though the Admin backend or via internal API.
 
 If you're using the Docker-compose demo, you can skip the creation of a Federation Authority.
 
+For the Trust Anchor **X.509 Certificate Authority** (IACA, issue from CSR, CRL, Admin browse of stored certificates), see [X509_CERTIFICATE_AUTHORITY.md](X509_CERTIFICATE_AUTHORITY.md).
+
 ### Create a Federation Authority via web
 
 __setup__

@@ -19,7 +19,8 @@ from django.urls import path
 from .views import (
     entity_configuration,
     historical_keys,
-    resolve_entity_statement
+    resolve_entity_statement,
+    x509_crl,
 )
 
 _PREF = getattr(settings, "OIDC_PREFIX", "")
@@ -35,5 +36,11 @@ urlpatterns = [
         f"{_PREF}.well-known/openid-federation-historical-jwks",
         historical_keys,
         name="oidcfed_historical_keys"
-    )
+    ),
+    path(f"{_PREF}x509/crl.pem", x509_crl, name="oidcfed_x509_crl"),
+    path(
+        f"{_PREF}x509/<str:ca_name>/crl.pem",
+        x509_crl,
+        name="oidcfed_x509_crl_named",
+    ),
 ]

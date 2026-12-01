@@ -19,6 +19,7 @@ from .models import (
 from spid_cie_oidc.entity.trust_chain_operations import get_or_create_trust_chain
 
 from . settings import HTTPC_PARAMS
+from . import admin_x509  # noqa: F401  # registers X.509 admin resources
 
 logger = logging.getLogger(__name__)
 

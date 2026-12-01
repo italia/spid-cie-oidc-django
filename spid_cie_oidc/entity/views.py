@@ -17,7 +17,8 @@ from .models import (
     FederationEntityConfiguration,
     FederationHistoricalKey,
     TrustChain,
-    StaffToken
+    StaffToken,
+    X509CertificateAuthority,
 )
 from .settings import HTTPC_PARAMS
 from .statements import OIDCFED_FEDERATION_WELLKNOWN_URL
@@ -262,3 +263,32 @@ def historical_keys(request):
         return HttpResponse(
             res, content_type="application/jwk-set+jwt"
         )
+
+
+def x509_crl(request, ca_name: str = None):
+    """
+    Publish a full CRL for the active X.509 Certificate Authority.
+
+    Without ``ca_name``, uses the first active root CA.
+    """
+    from spid_cie_oidc.entity.x509_services import build_ca_crl_pem
+
+    qs = X509CertificateAuthority.objects.filter(is_active=True)
+    if ca_name:
+        ca = qs.filter(name=ca_name).first()
+    else:
+        ca = qs.filter(is_root=True).first() or qs.first()
+    if not ca:
+        raise Http404("No active X.509 Certificate Authority configured")
+
+    pem = build_ca_crl_pem(ca)
+    if request.GET.get("format") == "der":
+        from cryptography import x509
+        from cryptography.hazmat.primitives import serialization
+
+        crl = x509.load_pem_x509_crl(pem)
+        return HttpResponse(
+            crl.public_bytes(serialization.Encoding.DER),
+            content_type="application/pkix-crl",
+        )
+    return HttpResponse(pem, content_type="application/pkix-crl")

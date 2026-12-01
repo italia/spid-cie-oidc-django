@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+<p>{% trans "Subject" %}: <strong>{{ original.subject }}</strong></p>
+<p>{% trans "Serial" %}: <code>{{ original.serial_number }}</code></p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" class="default" value="{% trans 'Revoke' %}">
+  <a href="{% url 'admin:entity_issuedx509certificate_change' original.pk %}">{% trans 'Cancel' %}</a>
+</form>
+{% endblock %}

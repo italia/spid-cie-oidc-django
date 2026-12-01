@@ -1,0 +1,20 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  {% if original %}
+  <li>
+    <a href="{% url 'admin:entity_issuedx509certificate_download' original.pk %}">
+      {% trans "Download PEM" %}
+    </a>
+  </li>
+  {% if original.status == "valid" %}
+  <li>
+    <a href="{% url 'admin:entity_issuedx509certificate_revoke' original.pk %}" class="deletelink">
+      {% trans "Revoke" %}
+    </a>
+  </li>
+  {% endif %}
+  {% endif %}
+  {{ block.super }}
+{% endblock %}
