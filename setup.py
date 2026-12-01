@@ -11,7 +11,7 @@ PKG_NAME = 'spid_cie_oidc'
 
 INSTALL_REQUIRES = [
     "Django>=5.2.17,<6.0",
-    "cryptojwt>=1.8.2",
+    "cryptojwt>=1.11.0,<1.12",  # 1.9.x still imports SECT* curves removed in cryptography 46+
     "pydantic>=1.10.13,<2.0",
     "pytz>=2021.3",
     "aiohttp>=3.14.4,<4",
