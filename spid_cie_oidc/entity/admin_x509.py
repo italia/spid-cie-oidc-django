@@ -144,23 +144,27 @@ class IssuedX509CertificateAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False
 
+    def _admin_url_name(self, action: str) -> str:
+        return f"admin:{self.opts.app_label}_{self.opts.model_name}_{action}"
+
     def get_urls(self):
         urls = super().get_urls()
+        info = self.opts.app_label, self.opts.model_name
         custom = [
             path(
                 "issue-from-csr/",
                 self.admin_site.admin_view(self.issue_from_csr_view),
-                name="entity_issuedx509certificate_issue_from_csr",
+                name="%s_%s_issue_from_csr" % info,
             ),
             path(
                 "<path:object_id>/revoke/",
                 self.admin_site.admin_view(self.revoke_view),
-                name="entity_issuedx509certificate_revoke",
+                name="%s_%s_revoke" % info,
             ),
             path(
                 "<path:object_id>/download/",
                 self.admin_site.admin_view(self.download_pem_view),
-                name="entity_issuedx509certificate_download",
+                name="%s_%s_download" % info,
             ),
         ]
         return custom + urls
@@ -197,10 +201,7 @@ class IssuedX509CertificateAdmin(admin.ModelAdmin):
                         % {"serial": issued.serial_number, "subject": issued.subject},
                     )
                     return HttpResponseRedirect(
-                        reverse(
-                            "admin:entity_issuedx509certificate_change",
-                            args=[issued.pk],
-                        )
+                        reverse(self._admin_url_name("change"), args=[issued.pk])
                     )
         else:
             form = IssueFromCSRForm()
@@ -218,7 +219,7 @@ class IssuedX509CertificateAdmin(admin.ModelAdmin):
         if issued.status == IssuedX509Certificate.STATUS_REVOKED:
             messages.warning(request, _("Certificate is already revoked."))
             return HttpResponseRedirect(
-                reverse("admin:entity_issuedx509certificate_change", args=[issued.pk])
+                reverse(self._admin_url_name("change"), args=[issued.pk])
             )
         if request.method == "POST":
             form = RevokeCertificateForm(request.POST)
@@ -226,10 +227,7 @@ class IssuedX509CertificateAdmin(admin.ModelAdmin):
                 revoke_certificate(issued, form.cleaned_data["reason"])
                 messages.success(request, _("Certificate revoked."))
                 return HttpResponseRedirect(
-                    reverse(
-                        "admin:entity_issuedx509certificate_change",
-                        args=[issued.pk],
-                    )
+                    reverse(self._admin_url_name("change"), args=[issued.pk])
                 )
         else:
             form = RevokeCertificateForm()

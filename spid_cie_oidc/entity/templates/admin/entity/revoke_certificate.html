@@ -1,5 +1,5 @@
 {% extends "admin/base_site.html" %}
-{% load i18n %}
+{% load i18n admin_urls %}
 
 {% block content %}
 <h1>{{ title }}</h1>
@@ -9,6 +9,6 @@
   {% csrf_token %}
   {{ form.as_p }}
   <input type="submit" class="default" value="{% trans 'Revoke' %}">
-  <a href="{% url 'admin:entity_issuedx509certificate_change' original.pk %}">{% trans 'Cancel' %}</a>
+  <a href="{% url opts|admin_urlname:'change' original.pk %}">{% trans 'Cancel' %}</a>
 </form>
 {% endblock %}
