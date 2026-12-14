@@ -13,6 +13,7 @@ from cryptojwt.jws.jws import JWS
 from cryptojwt.jws.utils import left_hash
 from typing import Union
 
+from . import mldsa
 from .settings import (
     DEFAULT_JWE_ALG,
     DEFAULT_JWE_ENC,
@@ -102,6 +103,9 @@ def decrypt_jwe(jwe: str, jwk_dict: dict) -> dict:
 
 
 def create_jws(payload: dict, jwk_dict: dict, alg: str = "RS256", protected:dict = {}, **kwargs) -> str:
+    if mldsa.is_mldsa_alg(alg):
+        return mldsa.create_mldsa_jws(payload, jwk_dict, alg, protected)
+
     _key = key_from_jwk_dict(jwk_dict)
     _signer = JWS(payload, alg=alg, **kwargs)
 
@@ -110,17 +114,20 @@ def create_jws(payload: dict, jwk_dict: dict, alg: str = "RS256", protected:dict
 
 
 def verify_jws(jws: str, pub_jwk: dict, **kwargs) -> str:
-    _key = key_from_jwk_dict(pub_jwk)
-
     _head = unpad_jwt_head(jws)
-    if _head.get("kid") != pub_jwk["kid"]:  # pragma: no cover
-        raise Exception(
-            f"kid error: {_head.get('kid')} != {pub_jwk['kid']}"
-        )
 
     _alg = _head["alg"]
     if _alg not in SIGNING_ALG_VALUES_SUPPORTED or not _alg:  # pragma: no cover
         raise UnsupportedAlgorithm(f"{_alg} has beed disabled for security reason")
+
+    if mldsa.is_mldsa_alg(_alg):
+        return mldsa.verify_mldsa_jws(jws, pub_jwk)
+
+    _key = key_from_jwk_dict(pub_jwk)
+    if _head.get("kid") != pub_jwk["kid"]:  # pragma: no cover
+        raise Exception(
+            f"kid error: {_head.get('kid')} != {pub_jwk['kid']}"
+        )
 
     verifier = JWS(alg=_head["alg"], **kwargs)
     msg = verifier.verify_compact(jws, [_key])
