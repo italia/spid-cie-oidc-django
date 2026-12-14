@@ -59,7 +59,7 @@ Then:
 
 - Default active root CA: `GET /x509/crl.pem`
 - Named CA: `GET /x509/<ca-name>/crl.pem`
-- DER: append `?format=der`
+- The response body is a DER-encoded CRL with `Content-Type: application/pkix-crl`. The path stays `crl.pem` so existing CRL distribution points still resolve.
 
 Example:
 

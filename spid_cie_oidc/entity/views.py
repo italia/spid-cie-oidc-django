@@ -1,6 +1,8 @@
 import logging
 from urllib.parse import urlparse, urlunparse
 
+from cryptography import x509
+from cryptography.hazmat.primitives import serialization
 from django.conf import settings
 from djagger.decorators import schema
 from django.http import Http404
@@ -12,6 +14,7 @@ from spid_cie_oidc.entity.schemas.resolve_endpoint import (
     ResolveRequest, ResolveResponse, ResolveErrorResponse
 )
 from spid_cie_oidc.entity.trust_chain_operations import get_or_create_trust_chain
+from spid_cie_oidc.entity.x509_services import build_ca_crl_pem
 
 from .models import (
     FederationEntityConfiguration,
@@ -271,8 +274,6 @@ def x509_crl(request, ca_name: str = None):
 
     Without ``ca_name``, uses the first active root CA.
     """
-    from spid_cie_oidc.entity.x509_services import build_ca_crl_pem
-
     qs = X509CertificateAuthority.objects.filter(is_active=True)
     if ca_name:
         ca = qs.filter(name=ca_name).first()
@@ -282,13 +283,8 @@ def x509_crl(request, ca_name: str = None):
         raise Http404("No active X.509 Certificate Authority configured")
 
     pem = build_ca_crl_pem(ca)
-    if request.GET.get("format") == "der":
-        from cryptography import x509
-        from cryptography.hazmat.primitives import serialization
-
-        crl = x509.load_pem_x509_crl(pem)
-        return HttpResponse(
-            crl.public_bytes(serialization.Encoding.DER),
-            content_type="application/pkix-crl",
-        )
-    return HttpResponse(pem, content_type="application/pkix-crl")
+    crl = x509.load_pem_x509_crl(pem)
+    return HttpResponse(
+        crl.public_bytes(serialization.Encoding.DER),
+        content_type="application/pkix-crl",
+    )
