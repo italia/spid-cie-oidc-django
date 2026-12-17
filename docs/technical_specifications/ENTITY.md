@@ -35,16 +35,20 @@ See [The Entity API documentation](../FEDERATION_ENTITY_API.md).
 `is_fetchable_federation_url` decides whether a federation URL may be fetched from an authorization request whose signature is not verified yet.
 
 - `OIDCFED_FETCH_PRIVATE_NETS`, default `False`. Read from the project settings. When it is omitted, the default applies.
+- `OIDCFED_FETCH_LOOPBACK`, default `False`. Read from the project settings. When it is omitted, the default applies. The example `settingslocal.py.example` files set it to `True` so the local demos on `127.0.0.1` can complete discovery; keep it `False` in production.
 
-When it is `False`, a URL is fetchable only if every resolved address is a public IP.
+When both are `False`, a URL is fetchable only if every resolved address is a public IP.
 
-When it is `True`, a URL is also fetchable when every resolved address belongs to `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`.
+When `OIDCFED_FETCH_PRIVATE_NETS` is `True`, a URL is also fetchable when every resolved address belongs to `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`.
 
-Loopback and link-local addresses stay refused. This includes `127.0.0.1`, `::1` and `169.254.169.254`.
+When `OIDCFED_FETCH_LOOPBACK` is `True`, a URL is also fetchable when every resolved address is loopback (`127.0.0.0/8`, `::1`).
+
+Link-local addresses stay refused in all cases. This includes `169.254.169.254`.
 
 An unknown RP is discovered during the authorization request when this check is true. A stored `TrustChain` is not required. The trust chain to a configured trust anchor is what admits the RP. See [Unknown RP discovery](../UNKNOWN_RP_DISCOVERY.md).
 
 Example
 ````
 OIDCFED_FETCH_PRIVATE_NETS = False
+OIDCFED_FETCH_LOOPBACK = False
 ````

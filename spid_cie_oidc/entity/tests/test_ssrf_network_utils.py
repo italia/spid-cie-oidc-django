@@ -29,6 +29,7 @@ class SSRFNetworkUtilsTest(TestCase):
         for ip in blocked:
             self.assertFalse(is_public_ip(ip), ip)
 
+    @override_settings(OIDCFED_FETCH_LOOPBACK=False)
     def test_fetchable_url_scheme_and_ip_literal(self):
         # Non http(s) schemes are refused.
         self.assertFalse(is_fetchable_federation_url("ftp://example.com/x"))
@@ -42,6 +43,7 @@ class SSRFNetworkUtilsTest(TestCase):
         self.assertFalse(is_fetchable_federation_url("http://172.21.0.9/.well-known/openid-federation"))
         self.assertFalse(is_fetchable_federation_url("http://[::1]/x"))
 
+    @override_settings(OIDCFED_FETCH_LOOPBACK=False)
     def test_fetchable_url_hostname_resolution(self):
         # A hostname resolving to a public address is allowed...
         with patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("93.184.216.34", 443))]):
@@ -65,7 +67,7 @@ class SSRFNetworkUtilsTest(TestCase):
         with patch("socket.getaddrinfo", side_effect=socket.gaierror):
             self.assertFalse(is_fetchable_federation_url("https://nxdomain.invalid/"))
 
-    @override_settings(OIDCFED_FETCH_PRIVATE_NETS=True)
+    @override_settings(OIDCFED_FETCH_PRIVATE_NETS=True, OIDCFED_FETCH_LOOPBACK=False)
     def test_fetchable_url_allows_configured_private_nets(self):
         self.assertTrue(
             is_fetchable_federation_url("http://172.21.0.9/.well-known/openid-federation")
@@ -82,3 +84,37 @@ class SSRFNetworkUtilsTest(TestCase):
                     "https://iam-proxy-italia.example.org/CieOidcRp"
                 )
             )
+
+    @override_settings(OIDCFED_FETCH_LOOPBACK=True)
+    def test_fetchable_url_allows_configured_loopback(self):
+        # Local demos serve the entities on loopback; the explicit opt-in
+        # allows both the IPv4 and IPv6 loopback forms and hostnames that
+        # resolve to them.
+        self.assertTrue(
+            is_fetchable_federation_url(
+                "http://127.0.0.1:8000/oidc/rp/.well-known/openid-federation"
+            )
+        )
+        self.assertTrue(
+            is_fetchable_federation_url("http://[::1]:8000/.well-known/openid-federation")
+        )
+        with patch("socket.getaddrinfo", return_value=[(2, 1, 6, "", ("127.0.0.1", 8000))]):
+            self.assertTrue(
+                is_fetchable_federation_url("http://localhost:8000/oidc/rp")
+            )
+        # Link-local, unspecified and RFC1918 addresses keep their own rules.
+        self.assertFalse(
+            is_fetchable_federation_url("http://169.254.169.254/latest/meta-data/")
+        )
+        self.assertFalse(is_fetchable_federation_url("http://0.0.0.0/"))
+        self.assertFalse(
+            is_fetchable_federation_url("http://10.0.0.5/.well-known/openid-federation")
+        )
+
+    @override_settings(OIDCFED_FETCH_LOOPBACK=False)
+    def test_fetchable_url_loopback_stays_refused_by_default(self):
+        self.assertFalse(
+            is_fetchable_federation_url(
+                "http://127.0.0.1:8000/oidc/rp/.well-known/openid-federation"
+            )
+        )

@@ -20,6 +20,9 @@ APPEND_SLASH = False
 OIDCFED_DEFAULT_TRUST_ANCHOR = "http://127.0.0.1:8000"
 OIDCFED_TRUST_ANCHORS = [OIDCFED_DEFAULT_TRUST_ANCHOR]
 
+# Local demos run the entities on loopback; keep this False in production.
+OIDCFED_FETCH_LOOPBACK = True
+
 OIDCFED_REQUIRED_TRUST_MARKS = []
 
 # for RP only

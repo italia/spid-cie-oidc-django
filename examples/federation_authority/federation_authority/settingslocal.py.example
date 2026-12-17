@@ -30,6 +30,9 @@ OIDCFED_DEFAULT_TRUST_ANCHOR = "http://127.0.0.1:8000"
 
 OIDCFED_TRUST_ANCHORS = [OIDCFED_DEFAULT_TRUST_ANCHOR]
 
+# Local demos run the entities on loopback; keep this False in production.
+OIDCFED_FETCH_LOOPBACK = True
+
 OIDCFED_PROVIDER_PROFILE = "spid"
 OIDCFED_PROVIDER_MAX_REFRESH = 10 #used in SPID
 
