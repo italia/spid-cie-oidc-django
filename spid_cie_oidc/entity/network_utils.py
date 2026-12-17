@@ -44,11 +44,26 @@ def _private_nets_allowed() -> bool:
         return False
 
 
+def _loopback_allowed() -> bool:
+    """Return True when loopback federation subjects may be fetched."""
+    try:
+        from django.conf import settings
+        from django.core.exceptions import ImproperlyConfigured
+    except ImportError:
+        return False
+    try:
+        return bool(getattr(settings, "OIDCFED_FETCH_LOOPBACK", False))
+    except ImproperlyConfigured:
+        return False
+
+
 def _is_fetchable_address(ip: str) -> bool:
     addr = _address(ip)
     if addr is None:
         return False
     if addr.is_global:
+        return True
+    if addr.is_loopback and _loopback_allowed():
         return True
     if not _private_nets_allowed():
         return False
@@ -76,7 +91,8 @@ def is_fetchable_federation_url(url: str) -> bool:
     Return True only if ``url`` is an http(s) URL whose host is safe to fetch:
     a public IP literal, or a hostname that resolves exclusively to public
     addresses. ``OIDCFED_FETCH_PRIVATE_NETS`` also accepts 10.0.0.0/8,
-    172.16.0.0/12 and 192.168.0.0/16. Loopback and link-local stay refused.
+    172.16.0.0/12 and 192.168.0.0/16, and ``OIDCFED_FETCH_LOOPBACK`` accepts
+    loopback (127.0.0.0/8 and ::1) for local demos. Link-local stays refused.
     Resolving here (and rejecting any other non-public answer) also blocks
     DNS-rebinding style bypasses.
     """

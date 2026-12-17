@@ -93,9 +93,9 @@ class OpBase:
             # An unknown RP is discovered here. Admission is the trust chain
             # to a configured trust anchor, not a TrustChain row that already
             # exists. See docs/UNKNOWN_RP_DISCOVERY.md.
-            # Unsafe URLs are refused before any fetch. Loopback, link-local
-            # and, unless OIDCFED_FETCH_PRIVATE_NETS is set, private addresses
-            # stay closed.
+            # Unsafe URLs are refused before any fetch. Link-local stays
+            # closed; loopback needs OIDCFED_FETCH_LOOPBACK and private
+            # addresses need OIDCFED_FETCH_PRIVATE_NETS.
             if not is_fetchable_federation_url(self.payload["iss"]):
                 _msg = (
                     "Refusing trust chain discovery for unsafe subject "

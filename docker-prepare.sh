@@ -29,3 +29,10 @@ sed -e $SUB_AT -e $SUB_RP -e $SUB_OP examples/relying_party/relying_party/settin
 sed -e $SUB_AT -e $SUB_RP -e $SUB_OP examples/provider/dumps/example.json > $EXPFOLDER/provider/dumps/example.json
 sed -e $SUB_AT -e $SUB_RP -e $SUB_OP examples/provider/provider/settingslocal.py.example > $EXPFOLDER/provider/provider/settingslocal.py
 
+# Docker service names resolve to private container addresses, so the
+# container demo also needs RFC1918 federation fetches. Loopback stays opted
+# in through the example settingslocal.py.example files.
+for f in $EXPFOLDER/*/*/settingslocal.py; do
+  printf '\n# Docker demo hosts resolve to private container addresses.\nOIDCFED_FETCH_PRIVATE_NETS = True\n' >> "$f"
+done
+
