@@ -1,4 +1,7 @@
+import json
 from copy import deepcopy
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
@@ -275,6 +278,20 @@ class AuthnRequestTest(TestCase):
         self.assertTrue(res.status_code == 302)
         self.assertIn("error=invalid_request", res.url)
         self.assertIn("state", res.url)
+
+    @override_settings(OIDCFED_TRUST_ANCHORS=[TA_SUB])
+    @patch("spid_cie_oidc.entity.utils.get_http_url")
+    def test_auth_request_rp_with_jwks_uri(self, mocked):
+        metadata = deepcopy(RP_METADATA)
+        jwks = metadata["openid_relying_party"].pop("jwks")
+        metadata["openid_relying_party"]["jwks_uri"] = f"{RP_SUB}jwks.json"
+        mocked.return_value = [json.dumps(jwks)]
+        self.trust_chain.metadata = metadata
+        self.trust_chain.save()
+        jws = create_jws(self.REQUEST_OBJECT_PAYLOAD, RP_METADATA_JWK1)
+        url = reverse("oidc_provider_authnrequest")
+        res = Client().get(url, {"request": jws})
+        self.assertEqual(res.status_code, 200)
 
     @override_settings(OIDCFED_TRUST_ANCHORS=[TA_SUB])
     def test_auth_request_invalid_jwk(self):

@@ -1,4 +1,6 @@
+import json
 from copy import deepcopy
+from unittest.mock import patch
 
 from django.test import Client, TestCase
 from django.urls import reverse
@@ -109,3 +111,22 @@ class UserInfoEndpointTest(TestCase):
         res = client.get(url, data  = {}, **headers)
         self.assertTrue(res.status_code == 200)
 
+    @patch("spid_cie_oidc.entity.utils.get_http_url")
+    def test_userinfo_endpoint_rp_with_jwks_uri(self, mocked):
+        headers = self.define_db()
+        metadata = deepcopy(RP_METADATA)
+        jwks = metadata["openid_relying_party"].pop("jwks")
+        metadata["openid_relying_party"]["jwks_uri"] = f"{self.RP_SUB}jwks.json"
+        mocked.return_value = [json.dumps(jwks)]
+        TrustChain.objects.create(
+            sub=self.RP_SUB,
+            exp=datetime_from_timestamp(exp_from_now(33)),
+            jwks = [],
+            metadata=metadata,
+            status="valid",
+            trust_anchor=self.ta_fes,
+            is_active=True,
+        )
+        url = reverse("oidc_provider_userinfo_endpoint")
+        res = Client().get(url, data  = {}, **headers)
+        self.assertEqual(res.status_code, 200)
