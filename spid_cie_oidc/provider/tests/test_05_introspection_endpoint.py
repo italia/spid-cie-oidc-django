@@ -122,3 +122,26 @@ class IntrospectionEndpointTest(TestCase):
         res = client.post(url, request)
         self.assertTrue(res.status_code == 400)
         self.assertTrue(res.json()["error"] == "invalid_request")
+
+    def introspect(self, token):
+        return Client().post(
+            reverse("oidc_provider_introspection_endpoint"),
+            {
+                "client_assertion": self.ca_jws,
+                "client_assertion_type": "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+                "client_id": self.RP_SUB,
+                "token": token,
+            }
+        )
+
+    def test_introspection_endpoint_unknown_token(self):
+        unknown = create_jws({"sub": "unknown"}, op_conf_priv_jwk, typ="at+jwt")
+        res = self.introspect(unknown)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"active": False})
+
+    def test_introspection_endpoint_token_of_another_client(self):
+        OidcSession.objects.update(client_id="https://another-rp.example.org")
+        res = self.introspect(self.jwt_token)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json(), {"active": False})
