@@ -72,14 +72,13 @@ class IntrospectionEndpoint(OpBase, View):
         token = IssuedToken.objects.filter(
             access_token=required_token
         ).first()
+        # RFC 7662 2.2: an unknown token and one the client can't introspect
+        # get the same answer
+        if not token or token.session.client_id != client_id:
+            return JsonResponse({"active": False})
         session = token.session
-        if session.client_id != client_id:
-            return JsonResponse( # pragma: no cover
-                error = "invalid_client",
-                error_description = "Client not recognized"
-            )
-        active = token and not token.is_revoked and not token.expired
-        exp = token.expires
+        active = not token.is_revoked and not token.expired
+        exp = int(token.expires.timestamp())
         sub = token.session.client_id
         issuer = self.get_issuer()
         iss = issuer.sub
