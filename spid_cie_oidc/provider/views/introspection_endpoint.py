@@ -78,7 +78,7 @@ class IntrospectionEndpoint(OpBase, View):
             return JsonResponse({"active": False})
         session = token.session
         active = not token.is_revoked and not token.expired
-        exp = token.expires
+        exp = int(token.expires.timestamp())
         sub = token.session.client_id
         issuer = self.get_issuer()
         iss = issuer.sub

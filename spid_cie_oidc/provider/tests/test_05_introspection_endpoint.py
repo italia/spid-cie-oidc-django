@@ -145,3 +145,8 @@ class IntrospectionEndpointTest(TestCase):
         res = self.introspect(self.jwt_token)
         self.assertEqual(res.status_code, 200)
         self.assertEqual(res.json(), {"active": False})
+
+    def test_introspection_endpoint_exp_is_a_timestamp(self):
+        res = self.introspect(self.jwt_token)
+        expires = IssuedToken.objects.get(access_token=self.jwt_token).expires
+        self.assertEqual(res.json()["exp"], int(expires.timestamp()))
