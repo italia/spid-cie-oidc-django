@@ -242,10 +242,17 @@ def historical_keys(request):
     sub_values = get_subs_from_wellknown(request, '.well-known/openid-federation-historical-jwks')
     keys = FederationHistoricalKey.objects.filter(entity__sub__in=sub_values)
 
-    entity = keys.first().entity if keys.first() else None
+    if keys:
+        entity = keys[0].entity
+    else:
+        entity = FederationEntityConfiguration.objects.filter(
+            sub__in=sub_values, is_active=True
+        ).first()
+    if not entity:
+        raise Http404()
 
     reg = {
-        "iss": entity.sub if entity else sub_values[0],
+        "iss": entity.sub,
         "iat": iat_now(),
         "keys": []
     }
