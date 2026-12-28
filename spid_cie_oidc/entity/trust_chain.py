@@ -165,7 +165,15 @@ class TrustChainBuilder:
             return datetime_from_timestamp(self.exp)
 
     def set_exp(self) -> int:
+        """
+        The Trust Chain expires with the first of its statements: the entity
+        configurations and the subordinate statements that link them
+        """
         exps = [i.payload["exp"] for i in self.trust_path]
+        for subordinate, superior in zip(self.trust_path, self.trust_path[1:]):
+            statement = superior.verified_descendant_statements.get(subordinate.sub, {})
+            if "exp" in statement:
+                exps.append(statement["exp"])
         if exps:
             self.exp = min(exps)
 

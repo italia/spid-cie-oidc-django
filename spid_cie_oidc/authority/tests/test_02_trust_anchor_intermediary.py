@@ -141,6 +141,37 @@ class TrustChainTest(TestCase):
         self.assertTrue(isinstance(trust_chain.exp, int))
         self.assertTrue(isinstance(trust_chain.exp_datetime, datetime.datetime))
 
+    @override_settings(HTTP_CLIENT_SYNC=True)
+    @patch("spid_cie_oidc.authority.models.FEDERATION_DEFAULT_EXP", 1)
+    @patch("requests.get", return_value=EntityResponseNoIntermediate())
+    def test_trust_chain_expires_with_its_subordinate_statement(self, mocked):
+        jwt = get_entity_configurations(self.ta_conf.sub)
+        trust_chain = trust_chain_builder(
+            subject=rp_onboarding_data["sub"],
+            trust_anchor=EntityConfiguration(jwt[0])
+        )
+
+        rp_ec, ta_ec = trust_chain.trust_path
+        statement = ta_ec.verified_descendant_statements[rp_ec.sub]
+        self.assertLess(statement["exp"], rp_ec.payload["exp"])
+        self.assertLess(statement["exp"], ta_ec.payload["exp"])
+        self.assertEqual(trust_chain.exp, statement["exp"])
+
+    @override_settings(HTTP_CLIENT_SYNC=True)
+    @patch("requests.get", return_value=EntityResponseWithIntermediate())
+    def test_trust_chain_expires_with_its_intermediate_statement(self, mocked):
+        trust_anchor_ec = self._create_federation_with_intermediary()
+        trust_chain = trust_chain_builder(
+            subject=self.rp.sub,
+            trust_anchor=trust_anchor_ec
+        )
+
+        _, intermediate_ec, ta_ec = trust_chain.trust_path
+        statement = ta_ec.verified_descendant_statements[intermediate_ec.sub]
+        statement["exp"] = trust_chain.exp - 60
+        trust_chain.set_exp()
+        self.assertEqual(trust_chain.exp, statement["exp"])
+
     def _create_federation_with_intermediary(self) -> EntityConfiguration:
         jwt = get_entity_configurations(self.ta_conf.sub)
         trust_anchor_ec = EntityConfiguration(jwt[0])
