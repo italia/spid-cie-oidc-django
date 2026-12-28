@@ -94,3 +94,21 @@ class ResolveEntityStatementTest(TestCase):
 
         self.assertTrue("trust_chain" in _json)
         self.assertTrue("metadata" in _json)
+
+    @patch("spid_cie_oidc.entity.views.get_or_create_trust_chain")
+    def test_resolve_with_unknown_token_returns_the_cached_chain(self, mocked):
+        trust_chain = create_tc()
+        trust_chain.metadata = rp_conf["metadata"]
+        trust_chain.save()
+        res = Client().get(
+            reverse("oidcfed_resolve"),
+            {
+                "sub": trust_chain.sub,
+                "trust_anchor": trust_chain.trust_anchor.sub,
+                "format": "json"
+            },
+            HTTP_AUTHORIZATION="Bearer unknown-token"
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["metadata"], rp_conf["metadata"])
+        mocked.assert_not_called()

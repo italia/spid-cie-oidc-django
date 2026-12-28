@@ -127,7 +127,7 @@ def resolve_entity_statement(request, format: str = "jose"):
         staff_token = StaffToken.objects.filter(
             token = staff_token_head
         ).first()
-        if staff_token.is_valid:
+        if staff_token and staff_token.is_valid:
             try:
                 # a staff token get a fresh trust chain on each call
                 entity = get_or_create_trust_chain(
